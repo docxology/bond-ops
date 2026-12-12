@@ -149,6 +149,7 @@ If `uv` reports `Failed to initialize cache`, that is a sandbox restriction on
 
 ## Documentation
 
+- [`docs/README.md`](docs/README.md) — documentation index for the package.
 - [`docs/`](docs/) — the operational rulebook: `agent_instructions.md` (rules
   for changing anything), `architecture.md` (module-by-module design and the
   import DAG), `testing_philosophy.md` (the zero-mock doctrine).
