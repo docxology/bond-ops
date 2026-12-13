@@ -21,18 +21,58 @@ the token map and `AGENTS.md` for the folder contract.
 `output/manuscript/` is the generated, token-resolved copy of these sections —
 output, not maintained source.
 
-## Render
+## Render a standalone PDF preview
 
-Render the hydrated sections to a PDF with Pandoc and XeLaTeX:
+Use uv with Python 3.14, XeLaTeX with DejaVu Serif, and matching Pandoc and
+`pandoc-crossref` versions on `PATH`. Set `TEMPLATE_ROOT` to the absolute
+path of a clean [Template checkout at the pinned revision][template].
+Run the following from a clean bond-ops checkout.
 
 ```bash
-cd docs/manuscript
-pandoc --standalone --fail-if-warnings --pdf-engine=xelatex \
-  --metadata-file=config.yaml \
-  --citeproc --bibliography=references.bib \
-  [0-9][0-9]_*.md -o working-draft.pdf
+set -e
+test "$(git -C "$TEMPLATE_ROOT" rev-parse HEAD)" = 87704feae0a4490ef7dad9c931d268e8c30273c2
+uv sync --locked --extra dev --python 3.14
+uv run --no-sync --python 3.14 python scripts/z_generate_manuscript_variables.py
+uv run --no-sync --python 3.14 python scripts/z_generate_figures.py
+
+PYTHONPATH="$TEMPLATE_ROOT" uv run --no-sync --python 3.14 python - <<'HYDRATE'
+import json
+import re
+from pathlib import Path
+
+import yaml
+from infrastructure.rendering.manuscript_injection import write_resolved_manuscript_tree
+
+variables = json.loads(Path("output/variables/manuscript_variables.json").read_text(encoding="utf-8"))
+hydrated = write_resolved_manuscript_tree(Path.cwd(), variables)
+sections = sorted(hydrated.glob("[0-9][0-9]_*.md"))
+if not sections:
+    raise SystemExit("No hydrated manuscript sections")
+for section in sections:
+    if re.search(r"\{\{[A-Z][A-Z0-9_]*\}\}", section.read_text(encoding="utf-8")):
+        raise SystemExit(f"Unresolved manuscript token in {section.name}")
+metadata = yaml.safe_load((hydrated / "config.yaml").read_text(encoding="utf-8"))["meta"]
+(hydrated / "pandoc-meta.json").write_text(json.dumps(metadata), encoding="utf-8")
+HYDRATE
+
+(
+  cd output/manuscript
+  pandoc --standalone --fail-if-warnings --pdf-engine=xelatex \
+    --metadata-file=pandoc-meta.json --number-sections \
+    --variable='mainfont=DejaVu Serif' \
+    --lua-filter="$TEMPLATE_ROOT/infrastructure/rendering/formalism.lua" \
+    --filter=pandoc-crossref --citeproc --bibliography=references.bib \
+    [0-9][0-9]_*.md -o working-draft.pdf
+)
 ```
 
-Prerequisites: Pandoc with `--citeproc`, a XeLaTeX installation, plus
-`config.yaml` and `references.bib` in this directory. Output:
-`docs/manuscript/working-draft.pdf`.
+The figure producer probes the checkouts present in the suite directory and
+runs the bond-ops self-gate. An isolated checkout gives a local preview with
+absent siblings shown as missing. Use the complete suite and the pinned
+Template qualification to verify publication figures and output formats.
+[Qualification tracker](https://github.com/docxology/bond-ops/issues/6)
+
+The preview PDF is `output/manuscript/working-draft.pdf`. The hydrator
+replaces the generated sections and bibliography in that directory.
+
+[template]: https://github.com/docxology/template/tree/87704feae0a4490ef7dad9c931d268e8c30273c2
