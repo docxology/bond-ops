@@ -192,3 +192,71 @@ def test_version_matches_pyproject():
 
     data = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert __version__ == data["project"]["version"]
+
+
+def test_default_pytest_run_deselects_live_fleet_tests():
+    """The default gate must pass standalone, with no sibling fleet checked out.
+
+    ``addopts`` excludes the ``live_fleet`` marker, so the default collection
+    contains no test that reads ``DEFAULT_SUITE_ROOT`` contents. A real
+    collection proves the deselect works rather than trusting the config text.
+    """
+    text = (PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "markers = [" in text and "live_fleet" in text
+    assert "not live_fleet" in text
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "pytest", "tests/", "--collect-only", "-q"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=240,
+    )
+    assert proc.returncode == 0, proc.stderr
+    default_collected = proc.stdout
+    assert "test_live_suite_root_complete" not in default_collected
+    assert "test_real_fleet_health_probes" not in default_collected
+    assert "test_real_fleet_film_codenames_match_roster" not in default_collected
+    # The self-gate does not need siblings, so it stays in the default run.
+    assert "test_real_fleet_gate_runner_on_self" in default_collected
+
+
+def test_live_fleet_tests_are_selectable_by_marker():
+    """The live-fleet checks remain runnable via ``pytest -m live_fleet``."""
+    proc = subprocess.run(
+        [sys.executable, "-m", "pytest", "tests/", "--collect-only", "-q", "-m", "live_fleet"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=240,
+    )
+    assert proc.returncode == 0, proc.stderr
+    collected = proc.stdout
+    assert "test_live_suite_root_complete" in collected
+    assert "test_real_fleet_health_probes" in collected
+    assert "test_real_fleet_film_codenames_match_roster" in collected
+
+
+def test_scripts_do_not_hardcode_the_coverage_floor():
+    """Scripts must derive ``--cov-fail-under`` from ``gates.COVERAGE_FLOOR``.
+
+    Regression for issue #16: ``z_generate_figures.py`` hardcoded ``90``, so a
+    change to the single-source-of-truth constant could drift silently. Any
+    literal numeric floor in ``scripts/`` fails here unless it equals the
+    current constant. Any literal numeric floor in ``scripts/`` fails here.
+    """
+    pattern = re.compile(r"--cov-fail-under=([^\s\",)]+)")
+    offenders: list[str] = []
+    for script in sorted((PROJECT_ROOT / "scripts").glob("*.py")):
+        for lineno, line in enumerate(script.read_text(encoding="utf-8").splitlines(), 1):
+            for match in pattern.finditer(line):
+                value = match.group(1)
+                if value in ("{gates.COVERAGE_FLOOR}", "{COVERAGE_FLOOR}"):
+                    continue
+                offenders.append(f"{script.name}:{lineno}: {line.strip()}")
+    assert offenders == [], "hardcoded coverage floors:\n" + "\n".join(offenders)
+
+    figures_script = (PROJECT_ROOT / "scripts" / "z_generate_figures.py").read_text(
+        encoding="utf-8"
+    )
+    assert "--cov-fail-under={gates.COVERAGE_FLOOR}" in figures_script

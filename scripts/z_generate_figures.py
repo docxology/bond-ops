@@ -37,7 +37,7 @@ def main() -> int:
             "pytest",
             "tests/",
             "--cov=src",
-            "--cov-fail-under=90",
+            f"--cov-fail-under={gates.COVERAGE_FLOOR}",
             "--ignore=tests/test_real_fleet.py",
             "-p",
             "no:cacheprovider",

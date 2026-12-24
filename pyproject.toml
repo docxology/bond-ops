@@ -43,7 +43,13 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
-addopts = "-v --tb=short --strict-markers"
+# Live-fleet tests inspect the 33 sibling checkouts under DEFAULT_SUITE_ROOT.
+# They are opt-in (`pytest -m live_fleet`); the default gate is standalone and
+# must pass in a clone that has no siblings next to it.
+addopts = "-v --tb=short --strict-markers -m 'not live_fleet'"
+markers = [
+    "live_fleet: inspects the live 33-package BOND fleet under DEFAULT_SUITE_ROOT (opt-in via -m live_fleet)",
+]
 
 [tool.coverage.run]
 source = ["src"]

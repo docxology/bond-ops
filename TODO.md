@@ -4,13 +4,12 @@
 as data, runs the per-package quality gate one subprocess at a time, probes every
 sibling repository's health, and renders the herdr provisioning roster — while
 implementing no mission logic of its own, so the gate runner is never a member of
-the population it grades. **Verified state, measured 2026-08-05 in this tree:**
-`uv run pytest tests/ --cov=src --cov-fail-under=90` → **133 passed, 0 failed,
-0 skipped**, **100.00 %** line+branch coverage over 669 statements / 140 branches
-in `src/bond_ops/`, zero `# pragma: no cover` anywhere in `src/`, on Python
-3.14.6 / pytest 9.0.2 / pytest-cov 7.0.0 (darwin). The six findings in
-`output/verify/bond-ops.json` were all closed by commit `12f3098` and re-checked
-against the tree today; none of them is restated below.
+the population it grades. **Verified state.** Live measured counts (tests
+passed, statements/branches, line+branch coverage) and the environment they
+were measured in live only in
+[`docs/_generated/COUNTS.md`](docs/_generated/COUNTS.md) — the single receipt,
+never restated here. The six findings in `output/verify/bond-ops.json` were all
+closed by commit `12f3098`; none of them is restated below.
 
 Remaining work only. Completed phases are not archived here — the code, tests and
 manuscript are the record of what shipped.
@@ -20,100 +19,6 @@ manuscript are the record of what shipped.
 ## Open work
 
 ### Correctness — things that are wrong
-
-#### C1. 13 of 27 film codenames disagree with `bond-coordinator`'s registry, and nothing detects it
-
-`src/bond_ops/inventory.py` (`_FILMS`, lines 83–143) and
-`bond-coordinator/src/bond_coordinator/registry.py` (the `_record(...)` roster)
-both carry a codename per film slug. Slugs, canon ranks, years and titles agree
-on all 27 rows; **codenames diverge on 13**. Measured today:
-
-| slug | `bond-ops` | `bond-coordinator` | film package's own declaration |
-|---|---|---|---|
-| `a_view_to_a_kill` | `ZORIN` | `MAIN STRIKE` | `ZORIN` |
-| `casino_royale_1967` | `FIVE 00s` | `FIVE BONDS` | *(none literal)* |
-| `diamonds_are_forever` | `CONFLICT STONE` | `DIAMOND NET` | `CONFLICT STONE` |
-| `from_russia_with_love` | `LURES` | `LEKTOR` | `LURES` |
-| `licence_to_kill` | `ROGUE` | `WAVEKREST` | `ROGUE` |
-| `moonraker` | `DRAX` | `MOONRAKER` | `DRAX` |
-| `never_say_never_again` | `REMOUNT` | `REPLAY` | `REMOUNT` |
-| `octopussy` | `FABERGÉ` | `FABERGE` | `FABERGÉ` |
-| `on_her_majestys_secret_service` | `PIZ GLORIA` | `BEDLAM` | `PIZ GLORIA` |
-| `skyfall` | `SILVA` | `SKYFALL` | `SILVA` |
-| `the_living_daylights` | `SNIPER'S NEST` | `LIVING DAYLIGHTS` | `SNIPER'S NEST` |
-| `thunderball` | `DISCO VOLANTE` | `THUNDERBALL` | `DISCO VOLANTE` |
-| `you_only_live_twice` | `VOLCANO` | `BIRD ONE` | `VOLCANO` |
-
-The third column is ground truth: each film package declares its own codename via
-`bond-api`'s `MissionBrief` (e.g. `skyfall/src/*/mission.py:282` → `SILVA`,
-`thunderball/src/*/mission.py:114` → `DISCO VOLANTE`). In every sampled row
-`bond-ops` matches the film package and `bond-coordinator` does not, so
-`bond-ops` is very probably the correct side — **but nothing here proves that,
-and nothing here would notice if a film package renamed itself.** Both registries
-document their codenames as "provisional", which is why the divergence has been
-invisible.
-
-*Done looks like:* a test in `tests/` that reads each present film package's
-declared codename off disk and asserts it equals the `ROSTER` row — failing loudly
-on any rename. Not a hard import: read the sibling's declaration as data, per the
-layer contract in `AGENTS.md`. Fixing `bond-coordinator` is **out of scope** —
-this package never edits siblings.
-
-*Demonstrate with:* `uv run pytest tests/ -k codename -v` (new test), and the
-divergence itself is reproducible today with:
-
-```bash
-cd .. && python3 - <<'PY'
-import sys, re, pathlib
-sys.path.insert(0, "bond-ops/src")
-from bond_ops.inventory import ROSTER
-c = pathlib.Path("bond-coordinator/src/bond_coordinator/registry.py").read_text()
-cr = {m[1]: m[4] for m in re.findall(
-    r'_record\(\s*(\d+),\s*"([a-z0-9_]+)",\s*"([^"]+)",\s*(\d+),\s*"([^"]+)"', c)}
-for r in (x for x in ROSTER if x.kind == "film"):
-    if cr.get(r.slug) != r.codename:
-        print(r.slug, "| ops", r.codename, "| coordinator", cr.get(r.slug))
-PY
-```
-
-#### C2. `--pytest-cmd` / `--ruff-cmd` / `--mypy-cmd` cannot accept a real command
-
-`src/bond_ops/cli.py:261-263` declares the three hidden debug overrides with
-`nargs="+"`. argparse stops consuming a `nargs="+"` list at the first token that
-begins with `-`, so a realistic value is unusable:
-`ops gate --pytest-cmd uv run pytest -m pytest --cov=src` parses `-m …` as
-unrecognized arguments. The surface is `argparse.SUPPRESS`'d, so no documented
-behaviour is wrong — but the option as written cannot do the one job it exists
-for, and the CLI determinism test had to route around it with a fake-`uv` `PATH`
-override instead. *(Carried from `output/verify/bond-ops.unresolved.json`; flagged
-rather than changed because fixing it alters CLI parsing behaviour.)*
-
-*Done looks like:* the three options accept a full command containing leading-dash
-tokens (e.g. switch to a single string parsed with `shlex.split`, or `nargs=REMAINDER`),
-**and** a test drives `gate` through the option with a command that contains a
-`-`-prefixed argument and asserts that command actually ran.
-
-*Demonstrate with:*
-`uv run pytest tests/test_cli.py -k pytest_cmd -v` and, by hand,
-`uv run python scripts/ops_gate.py gate --only bond-ops --pytest-cmd "uv run pytest tests/ -q"`.
-
-#### C3. The declared Python 3.10 floor has never been executed
-
-`pyproject.toml:19` declares `requires-python = ">=3.10"`, and
-`src/bond_ops/health.py:155` hand-rolls a `[project] name` reader specifically to
-avoid `tomllib` (3.11+) — a cost paid entirely for a floor nothing has ever run.
-Against it: the local interpreter is **3.14.6**, `pyproject.toml:70` pins mypy to
-`python_version = "3.12"`, and `docs/architecture.md:120-121` plus
-`docs/manuscript/05_experimental_setup.md:3` both restate the ≥3.10 claim in prose.
-
-*Done looks like:* either the full gate passes under a real 3.10 interpreter (and
-that fact is recorded in `docs/_generated/COUNTS.md`), or `requires-python`,
-`[tool.ruff] target-version`, the two prose sites and the `tomllib` comment are all
-lowered/raised to the floor actually exercised.
-
-*Demonstrate with:*
-`uv run --python 3.10 pytest tests/ --cov=src --cov-fail-under=90`
-(expect: green, or a concrete incompatibility to act on).
 
 #### C4. 63 stray herdr workspaces on the live daemon — needs a human
 
@@ -212,8 +117,10 @@ command but `gate` can exit non-zero.
 (`bond-coordinator/src/bond_coordinator/registry.py`, 27 film rows) but exposes no
 machine-readable export — no JSON emitter, no entry point. When it does, reconcile
 against it and treat a mismatch as *fleet drift* rather than picking a winner.
-**Read C1 first:** naively adopting the coordinator's rows today would import 13
-stale codenames.
+**Read the Round-2 codename-coherence row first:** the coordinator's rows
+historically carried 13 stale codenames, and `declared_film_codename()` now
+binds each film package's own declaration to the roster. Naively adopting the
+coordinator's rows today would re-import that drift.
 
 *Done looks like:* `ops inventory` still reports 33 present against the live fleet;
 a deliberately mismatched registry produces a non-zero verdict in a test.
@@ -297,7 +204,7 @@ The gates for this package, and what each should print:
 
 ```bash
 uv run pytest tests/ --cov=src --cov-fail-under=90
-#   -> 133 passed; TOTAL 100.00%; "Required test coverage of 90% reached."
+#   -> green; live counts and coverage live in docs/_generated/COUNTS.md
 
 uv run ruff check src/ scripts/ tests/ && uv run ruff format --check src/ scripts/ tests/
 #   -> "All checks passed!" and "N files already formatted"
@@ -331,7 +238,7 @@ tests, manuscript deepened, gates re-run green.
 `uv run pytest tests/ --cov=src --cov-fail-under=90` → **133 passed, 0 failed,
 0 skipped**, **100.00 %** line+branch (669 stmts / 140 branches); `ruff check`
 clean; `ruff format --check` clean (31 files); `mypy` clean (12 files). Recorded
-at the top of this file and in `docs/_generated/COUNTS.md`.
+in `docs/_generated/COUNTS.md`.
 
 ### Findings closed this round
 
@@ -339,7 +246,7 @@ at the top of this file and in `docs/_generated/COUNTS.md`.
 |---|---|---|
 | C2 | `--pytest-cmd` / `--ruff-cmd` / `--mypy-cmd` used `nargs="+"`, so a value with a `-`-prefixed token was unusable. | Options are now single `shlex.split` strings (`cli.py`). `tests/test_cli.py::test_gate_pytest_cmd_accepts_dash_arguments` drives `gate --pytest-cmd "uv run pytest tests/ -q"` and asserts `-q` reached the subprocess. |
 | C1 | 13 film codenames historically diverged from `bond-coordinator`'s registry and nothing detected a film renaming itself. | New data-driven resolver `inventory.declared_film_codename()` reads each film package's mission codename as data (literal → module constant → `config.yaml` fallback), never importing a sibling — verified 27/27 against the live fleet. `tests/test_real_fleet.py::test_real_fleet_film_codenames_match_roster` fails loudly on any divergence; 7 positive/negative-control unit tests in `tests/test_inventory.py`. |
-| C3 | The declared `>=3.10` floor had never been executed; a hand-rolled `[project] name` parser existed solely to avoid `tomllib` (3.11+), while `mypy` was already pinned to 3.12. | Floor raised to `>=3.12` in `pyproject.toml` (`requires-python`, ruff `target-version = "py312"`), `_read_project_name` rewritten on stdlib `tomllib`, prose updated (`manuscript/05_experimental_setup.md`, `docs/architecture.md`). Malformed-TOML branch covered by `tests/test_health.py::test_probe_layout_malformed_pyproject`. |
+| C3 | The declared pre-3.12 floor had never been executed; a hand-rolled `[project] name` parser existed solely to avoid `tomllib` (3.11+), while `mypy` was already pinned to 3.12. | Floor raised to `>=3.12` in `pyproject.toml` (`requires-python`, ruff `target-version = "py312"`), `_read_project_name` rewritten on stdlib `tomllib`, prose updated (`manuscript/05_experimental_setup.md`, `docs/architecture.md`). Malformed-TOML branch covered by `tests/test_health.py::test_probe_layout_malformed_pyproject`. |
 | (new) | `bond_ops.__version__` (`"3.0.0"`) disagreed with `[project] version` (`0.1.0`). | Unified on `0.1.0`; bound by new guardrail `tests/test_guardrails.py::test_version_matches_pyproject`. |
 | (new) | `declared_film_codename` joined sibling source files with no separator, so the constant `^` anchor failed if a preceding file lacked a trailing newline (invisible live, where files end in newlines; caught by the synthetic apostrophe test). | Join now newline-terminates each file so constant definitions always sit at a line start. `test_declared_film_codename_constant_apostrophe` pins it. |
 
@@ -355,12 +262,13 @@ at the top of this file and in `docs/_generated/COUNTS.md`.
   figures under `output/figures/`) from the live engine/scripts.
 - All numbers stay token-injected; no hand-authored constants added.
 
-### Final gate numbers (this round)
+### Final gate numbers (this round, historical)
 
 `uv run pytest tests/ --cov=src --cov-fail-under=90` → **145 passed, 0 failed,
 0 skipped**, **100.00 %** line+branch over 696 stmts / 146 branches
 (Python 3.14.6). `ruff check` clean; `ruff format --check` clean (31 files);
 `mypy src/ scripts/` clean (12 files). `rg template[_]code_project` clean.
+Live counts for the current tree are in `docs/_generated/COUNTS.md`.
 
 ### Left for a future round
 
@@ -375,13 +283,25 @@ at the top of this file and in `docs/_generated/COUNTS.md`.
 
 #### WR1. P1 — Reconcile the stale Python-floor finding with the current 3.12 contract
 
-**Evidence:** `TODO.md:100-116` still describes C3 as `requires-python = ">=3.10"` and prescribes a Python 3.10 gate, while the supplied current `pyproject.toml:19` declares `requires-python = ">=3.12"`, `pyproject.toml:70` sets mypy `python_version = "3.12"`, and `pyproject.toml:84` sets Ruff `target-version = "py312"`. `.python-version:1` currently selects `3.15`. The existing C2 text at `TODO.md:79-98` also describes `nargs="+"`, whereas the visible current CLI implementation at `src/bond_ops/cli.py:127-131` already applies `shlex.split(...)` to string overrides; the parser body needed to prove the remaining CLI behaviour was truncated, so no new CLI defect is asserted here.
+**Resolved 2026-12-23.** The stale C1-C3 open-work text that prompted this
+finding has been removed from `## Open work` (it duplicated the Round-2
+closures). Current state, verified against the tree:
 
-**Observable outcome:** C3 is rewritten against the current files rather than the stale 3.10 claim: either (a) run and record a real supported-floor Python 3.12 full gate, updating the prose floor claims only where current evidence shows drift, or (b) if the project deliberately adopts Python 3.15.2, update `requires-python`, mypy, Ruff, `.python-version`, and dependent prose together with an explicit compatibility reason. Do not blindly raise the floor merely to match the preferred reviewer target; matplotlib/PyYAML/test support and the project's scientific reproducibility requirements must be checked first. Separately revalidate C2 with its acceptance probe and mark it closed only if the actual parser and runtime test pass; do not claim closure from the excerpt alone.
+- `pyproject.toml:19` declares `requires-python = ">=3.12"`; mypy pins
+  `python_version = "3.12"` and Ruff `target-version = "py312"`.
+  `.python-version:1` selects the developer interpreter (3.15), which the
+  3.12 floor permits; no 3.10 claim survives in `TODO.md`, `docs/` or the
+  manuscript.
+- `src/bond_ops/health.py` reads `[project] name` with stdlib `tomllib`
+  (3.11+); the hand-rolled parser is gone.
+- `src/bond_ops/cli.py:127-131` applies `shlex.split` to the
+  `--pytest-cmd` / `--ruff-cmd` / `--mypy-cmd` string overrides, and
+  `tests/test_cli.py::test_gate_pytest_cmd_accepts_dash_arguments` drives a
+  `-`-prefixed token through them (C2 revalidated).
 
-**Acceptance probe (from repo root):** `uv run --python 3.12 pytest tests/ --cov=src --cov-fail-under=90` must pass on the declared floor, or produce a concrete recorded incompatibility that drives a coordinated pin change. Then `uv run pytest tests/test_cli.py -k pytest_cmd -v` must pass for C2 before that item is removed or rewritten.
-
-**Dependencies/constraints:** Requires the maintainer to choose supported-floor validation versus a coordinated 3.15.2 migration; no dependency-latest upgrade is implied. Preserve the layer and zero-mock rules in `AGENTS.md:12-15`. The packet does not include `uv.lock` contents or the full parser, so those must be inspected before changing pins or closing C2.
+Still open: the supported-floor probe `uv run --python 3.12 pytest tests/
+--cov=src --cov-fail-under=90` has not been run under a real 3.12 interpreter
+in this workspace; record the result in `docs/_generated/COUNTS.md` when it is.
 
 ### Documentation
 
