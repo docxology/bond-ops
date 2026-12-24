@@ -41,6 +41,25 @@ def test_read_identity_non_dict(tmp_path):
     assert mv.read_identity(tmp_path)["package_name"] == "bond-ops"  # default fallback
 
 
+def test_read_identity_non_mapping_package_falls_back(tmp_path):
+    """A mapping config whose ``package`` is not a mapping degrades safely.
+
+    Regression for issue #15: ``package: bond-ops`` (scalar), a list, or null
+    used to raise ``AttributeError`` on ``.get`` instead of falling back.
+    """
+    cfg = tmp_path / "docs" / "manuscript"
+    cfg.mkdir(parents=True)
+    for body in (
+        "package: bond-ops\n",
+        "package:\n  - bond-ops\n",
+        "package: null\n",
+        "package: 42\n",
+    ):
+        (cfg / "config.yaml").write_text(body, encoding="utf-8")
+        ident = mv.read_identity(tmp_path)
+        assert ident == {"package_name": "bond-ops", "codename": "QUARTERMASTER"}
+
+
 def test_generate_variables_writes(tmp_path):
     tokens = mv.generate_variables(tmp_path)
     assert tokens["CODENAME"] == "QUARTERMASTER"

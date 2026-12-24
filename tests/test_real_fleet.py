@@ -9,14 +9,21 @@ The gate-runner test gates **this package** (bond-ops) through the venv
 interpreter with the canonical ``--cov-fail-under=90`` gate plus real ruff and
 mypy; ``--ignore=tests/test_real_fleet.py`` keeps the nested run from
 recursing into itself (the fake-``uv`` suite elsewhere covers the default
-``uv run`` command construction). The health tests probe real sibling packages.
-All tests are deterministic given the current fleet state and never skip.
+``uv run`` command construction).
+
+The sibling-inspecting tests carry the ``live_fleet`` marker and are opt-in:
+the default gate (``addopts`` excludes the marker) is standalone and must pass
+with no BOND siblings checked out. Run them where the fleet is present with
+``pytest -m live_fleet``. The self-gate and toolchain probes stay in the
+default run because they need no siblings.
 """
 
 from __future__ import annotations
 
 import json
 import sys
+
+import pytest
 
 from bond_ops import gates as g
 from bond_ops import health as h
@@ -62,6 +69,7 @@ def test_real_fleet_gate_runner_on_self():
     assert manifest["summary"]["coverage_mean"] == r.coverage
 
 
+@pytest.mark.live_fleet
 def test_real_fleet_health_probes():
     for slug in ("bond-ops", "bond-utilities", "goldfinger"):
         rep = h.health(DEFAULT_SUITE_ROOT / slug, slug=slug)
@@ -79,6 +87,7 @@ def test_real_fleet_toolchain():
     assert versions["python"] is not None
 
 
+@pytest.mark.live_fleet
 def test_real_fleet_film_codenames_match_roster():
     """Every present film package's declared mission codename equals the ROSTER row.
 

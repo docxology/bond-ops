@@ -138,6 +138,11 @@ uv run mypy src/ scripts/
 rg -n "template[_]code_project" . --glob '!uv.lock' --glob '!.git/**' || echo clean
 ```
 
+The default test gate is standalone: the sibling-inspecting checks carry the
+`live_fleet` marker and are deselected by `addopts`, so a fresh clone with no
+BOND repositories checked out passes. Run them where the full fleet is present
+with `uv run pytest tests/ -m live_fleet`.
+
 The coverage floor is 90% line+branch on `src/`, enforced by both the
 `--cov-fail-under` flag and `fail_under` in `pyproject.toml`. The *measured*
 test count and coverage percentage are recorded in

@@ -60,13 +60,15 @@ def read_identity(project_root: str | Path) -> dict[str, str]:
 
     if not isinstance(raw, dict):
         return dict(_DEFAULT_IDENTITY)
+    package = raw.get("package")
+    if not isinstance(package, dict):
+        # A present config whose ``package`` is a scalar, list or null is
+        # malformed in the same way as a non-mapping document; degrade to the
+        # built-in identity rather than raise AttributeError on ``.get``.
+        return dict(_DEFAULT_IDENTITY)
     return {
-        "package_name": str(
-            (raw.get("package") or {}).get("name") or _DEFAULT_IDENTITY["package_name"]
-        ),
-        "codename": str(
-            (raw.get("package") or {}).get("codename") or _DEFAULT_IDENTITY["codename"]
-        ),
+        "package_name": str(package.get("name") or _DEFAULT_IDENTITY["package_name"]),
+        "codename": str(package.get("codename") or _DEFAULT_IDENTITY["codename"]),
     }
 
 

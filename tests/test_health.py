@@ -10,6 +10,7 @@ import shutil
 import subprocess
 
 import pytest
+
 from bond_ops import health as h
 
 # Built by concatenation so this test file never contains the contiguous
@@ -141,6 +142,21 @@ def test_lineage_sweep_clean(tmp_path):
     pkg.mkdir()
     (pkg / "a.py").write_text("clean\n", encoding="utf-8")
     assert h.lineage_sweep(pkg) == []
+
+
+def test_lineage_sweep_reports_hits_under_skip_token_ancestor(tmp_path):
+    """A skip-token component *above* the package must not blind the sweep.
+
+    Regression for issue #14: skip tokens were matched against the absolute
+    path, so a checkout under a parent directory named ``output`` reported
+    clean even when the package contained a lineage marker.
+    """
+    pkg = tmp_path / "output" / "fleet" / "pkg"
+    pkg.mkdir(parents=True)
+    (pkg / "leak.md").write_text(MARKER + "\n", encoding="utf-8")
+    (pkg / "output").mkdir()
+    (pkg / "output" / "generated.txt").write_text(MARKER + "\n", encoding="utf-8")
+    assert h.lineage_sweep(pkg) == ["leak.md"]
 
 
 def test_health_present_healthy(tmp_path):

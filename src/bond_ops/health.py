@@ -139,7 +139,8 @@ def lineage_sweep(package_dir: str | Path) -> list[str]:
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
-        if any(part in _LINEAGE_SKIP or part.endswith(".egg-info") for part in path.parts):
+        rel_parts = path.relative_to(root).parts
+        if any(part in _LINEAGE_SKIP or part.endswith(".egg-info") for part in rel_parts):
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")

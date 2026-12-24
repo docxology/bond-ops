@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shlex
+
 from conftest import read_log
 
 from bond_ops import provision as pv
@@ -38,10 +40,8 @@ def test_resolve_prompt_none(tmp_path):
 def test_render_provision_script_no_prompt(fleet):
     entries = pv.build_roster(roster_=ROSTER[:2], suite_root=fleet)
     script = pv.render_provision_script(entries)
-    assert (
-        f'workspace create --label bond-utilities --cwd "{fleet / "bond-utilities"}" --no-focus'
-        in script
-    )
+    cwd = shlex.quote(str(fleet / "bond-utilities"))
+    assert f"workspace create --label bond-utilities --cwd {cwd} --no-focus" in script
     assert "agent start bond-utilities --kind hermes" in script
     assert "--timeout 90000" in script
     assert "agent prompt" not in script
@@ -55,7 +55,30 @@ def test_render_provision_script_with_prompt(tmp_path, fleet):
     (prompts / "infra" / "bond-utilities.txt").write_text("BRIEF", encoding="utf-8")
     entries = pv.build_roster(roster_=ROSTER[:1], suite_root=fleet, prompt_dir=prompts)
     script = pv.render_provision_script(entries)
-    assert 'agent prompt bond-utilities "$(cat' in script
+    assert 'agent prompt bond-utilities "$(cat ' in script
+
+
+def test_render_provision_script_quotes_metacharacter_paths(tmp_path, fake_herdr):
+    """A path containing ``$()`` / spaces is passed literally to herdr (issue #13).
+
+    Rendering is a pure string operation; executing the rendered script against
+    the fake herdr proves bash never evaluated the command substitution.
+    """
+    cwd = tmp_path / "suite $(id) `uname`" / "goldfinger"
+    cwd.mkdir(parents=True)
+    prompt = tmp_path / "prompts $(id)" / "brief.txt"
+    prompt.parent.mkdir(parents=True)
+    prompt.write_text("BRIEF", encoding="utf-8")
+    entry = pv.RosterEntry("goldfinger", "film", "GRAND SLAM", str(cwd), str(prompt))
+    script = pv.render_provision_script((entry,))
+    assert shlex.quote(str(cwd)) in script
+    assert shlex.quote(str(prompt)) in script
+    res = pv.execute_script(script, timeout=60)
+    assert res.passed is True, res.output
+    log = read_log(fake_herdr.log)
+    assert str(cwd) in log
+    assert "agent prompt goldfinger BRIEF" in log
+    assert "uid=" not in log  # `$(id)` would have expanded to a uid if unquoted
 
 
 def test_format_provision_readonly(fleet):

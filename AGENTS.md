@@ -23,9 +23,9 @@ Read [`docs/agent_instructions.md`](docs/agent_instructions.md) first, then
 ```bash
 uv sync --extra dev                       # install (dev extra brings pytest/ruff/mypy)
 
-uv run pytest tests/ --cov=src --cov-fail-under=90     # full gate
+uv run pytest tests/ --cov=src --cov-fail-under=90     # full gate (standalone; live-fleet deselected)
 uv run pytest tests/test_gates.py -v                   # one module
-uv run pytest tests/ -k real_fleet -v                  # the live self-gate only
+uv run pytest tests/ -m live_fleet -v                  # opt-in: requires the 33 sibling checkouts
 
 uv run python scripts/ops_gate.py inventory            # fleet roster vs disk
 uv run python scripts/ops_gate.py gate --only bond-ops # gate one package

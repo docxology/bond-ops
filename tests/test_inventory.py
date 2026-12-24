@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from bond_ops import inventory as inv
 
 
@@ -103,9 +105,11 @@ def test_inventory_dict_serializable(tmp_path):
     json.dumps(payload)  # must not raise
 
 
+@pytest.mark.live_fleet
 def test_live_suite_root_complete():
     # Reconcile the real suite root (this package lives inside it): the full
-    # 33-package fleet is present in this workspace.
+    # 33-package fleet is present in this workspace. Opt in with
+    # `pytest -m live_fleet`; the default run is standalone.
     report = inv.reconcile(inv.DEFAULT_SUITE_ROOT)
     assert report.complete is True
     assert report.present_count == 33
