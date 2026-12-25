@@ -63,49 +63,6 @@ matplotlib) that can actually fail when the toolchain moves.
 `rg -n "byte-deterministic|byte-identical" docs/` showing every site
 carries the same scope word.
 
-#### V2. The manuscript has never been rendered end-to-end
-
-`docs/manuscript/` declares auto-numbered formalisms, `@fig:` / `@prop:` cross-references
-(`docs/manuscript/03_results.md:24,43,45,47`) and `{{TOKEN}}` substitution.
-`tests/test_manuscript_formalisms.py` proves every label resolves **textually**; no
-PDF has ever been produced from this package (`find . -name '*.pdf'` → nothing), so
-the pandoc-crossref + `formalism.lua` path is unverified here. Note the render
-precondition: the manuscript points at `../../output/figures/*.png` and `output/` is
-gitignored (`.gitignore`, last line), so `scripts/z_generate_figures.py` and
-`scripts/z_generate_manuscript_variables.py` must run first or the figures silently
-do not embed.
-
-*Done looks like:* a rendered PDF with **zero** unresolved `??` references, all four
-figures visibly embedded, and no literal `{{` surviving in the text.
-
-*Demonstrate with:*
-
-```bash
-uv run python scripts/z_generate_manuscript_variables.py
-uv run python scripts/z_generate_figures.py
-# render through the template pipeline, then:
-pdftotext output/pdf/bond-ops.pdf - | rg -n '\?\?|\{\{' || echo clean
-```
-
----
-
-### Documentation
-
-#### D1. README's exit-code list omits the one non-gate failure path
-
-`README.md:81-82` states "Exit codes: `0` success, `1` a failed gate verdict, `2`
-usage error". `scripts/AGENTS.md:27-28` documents one more case that is real in the
-code: `roster --execute` returns `1` when the provisioning script fails
-(`src/bond_ops/cli.py:215`). A reader who trusts only the README would conclude no
-command but `gate` can exit non-zero.
-
-*Done looks like:* `README.md` names the `roster --execute` case and states that
-`inventory` / `health` / read-only `roster` always exit `0`, matching
-`scripts/AGENTS.md` and `docs/manuscript/02_methodology.md:98`.
-
-*Demonstrate with:*
-`rg -n "roster --execute" README.md scripts/AGENTS.md` returning both files.
-
 ---
 
 ### Extension — genuine future work

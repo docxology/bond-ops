@@ -1,6 +1,6 @@
 # Experimental Setup {#sec:setup}
 
-- **Runtime.** Python ≥3.12 (the lowest exercised floor; the toolchain is
+- **Runtime.** Python 3.12 or newer (the lowest exercised floor; the toolchain is
   standard library + `subprocess` + `pyyaml` + `matplotlib` (figures only). No
   `infrastructure.*` and no sibling BOND import.
 - **Gate command** invoked per package (one subprocess each): `uv run pytest
@@ -29,7 +29,7 @@ The toolchain is pinned via `uv.lock` ([@tbl:toolchain]).
 
 The package's own test suite exercises the real subprocess machinery against
 deterministic tmp-path fake packages (and a fake `uv`/`herdr` on `PATH`), with
-zero mocks, and must hold ≥{{COVERAGE_FLOOR}}% line+branch coverage on `src/` (enforced by
+zero mocks, and must hold at least {{COVERAGE_FLOOR}}% line+branch coverage on `src/` (enforced by
 `--cov-fail-under={{COVERAGE_FLOOR}}` and the pyproject `fail_under`). A
 dedicated real-fleet test module additionally runs the gate runner and the
 health/layout probes against the live sibling packages under the auto-detected

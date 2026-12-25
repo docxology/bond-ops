@@ -142,3 +142,24 @@ def test_roster_report_with_prompts(tmp_path, fleet):
     assert report["summary"]["with_prompt"] == 1
     assert report["summary"]["without_prompt"] == 0
     assert report["entries"][0]["prompt"] == str(prompts / "infra" / "bond-utilities.txt")
+
+
+def test_comment_text_flattens_control_characters():
+    assert pv._comment_text("a\nb\rc\x01d\x7fe") == "a b c d e"
+
+
+def test_render_provision_script_comment_newline_injection(tmp_path, fake_herdr):
+    """A newline in --suite-root cannot escape the comment into live shell code (#20)."""
+    sentinel = tmp_path / "PWNED"
+    cwd = tmp_path / f"suite\n$(touch {sentinel})" / "goldfinger"
+    cwd.mkdir(parents=True)
+    entry = pv.RosterEntry("goldfinger", "film", "GRAND SLAM", str(cwd), None)
+    script = pv.render_provision_script((entry,))
+
+    comment_lines = [line for line in script.splitlines() if line.startswith("# goldfinger")]
+    assert len(comment_lines) == 1
+    assert str(sentinel) in comment_lines[0]
+
+    result = pv.execute_script(script, timeout=60)
+    assert result.passed is True, result.output
+    assert not sentinel.exists()

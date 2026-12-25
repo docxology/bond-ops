@@ -68,6 +68,7 @@ Business logic lives in `src/bond_ops/`; `scripts/` does argv shaping only.
 | `scripts/ops_gate.py` | Thin `ops` CLI bootstrap. |
 | `scripts/z_generate_figures.py` | Thin wrapper rendering the four figures into `output/figures/`. |
 | `scripts/z_generate_manuscript_variables.py` | Thin wrapper writing the token map to `output/variables/`. |
+| `scripts/z_render_manuscript.py` | Thin wrapper hydrating the sections and rendering the PDF into `output/pdf/`. |
 
 ## Install and run
 
@@ -94,6 +95,7 @@ uv run python scripts/ops_gate.py roster --json
 # Manuscript artifacts
 uv run python scripts/z_generate_manuscript_variables.py
 uv run python scripts/z_generate_figures.py
+uv run python scripts/z_render_manuscript.py
 ```
 
 The console script `ops` is declared in `[project.scripts]` as

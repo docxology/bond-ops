@@ -9,6 +9,6 @@ The QUARTERMASTER owns the canonical suite roster as data ([@def:suite-roster]),
 reconciles it against live suite directories, runs per-package quality gates
 (one package per subprocess — [@prop:isolation]), reports per-repo git health,
 and emits the herdr provisioning roster. Fleet gate results are runtime
-diagnostics — never hand-authored metrics. Section [@sec:methodology] defines
+diagnostics — never hand-authored metrics. [@sec:methodology] defines
 the gates, probes, and formalisms; [@sec:results] shows the measured fleet
 surface; [@sec:reproducibility] pins the determinism properties.

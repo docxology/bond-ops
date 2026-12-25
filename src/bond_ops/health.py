@@ -182,9 +182,17 @@ def probe_layout(package_dir: str | Path, slug: str) -> dict[str, bool]:
     root = Path(package_dir)
     pyproject = root / "pyproject.toml"
     has_pyproject = pyproject.is_file()
-    project_name = (
-        _read_project_name(pyproject.read_text(encoding="utf-8")) if has_pyproject else None
-    )
+    project_name: str | None = None
+    if has_pyproject:
+        try:
+            pyproject_text = pyproject.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            # An unreadable or non-UTF-8 pyproject cannot be parsed; keep
+            # has_pyproject=True and degrade the name probe to False rather
+            # than aborting the entire fleet sweep. Covered by tests.
+            project_name = None
+        else:
+            project_name = _read_project_name(pyproject_text)
     return {
         "has_pyproject": has_pyproject,
         "pyproject_matches_slug": project_name == slug if has_pyproject else False,

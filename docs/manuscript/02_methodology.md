@@ -107,9 +107,12 @@ form emitting a versioned manifest. The gate overrides `--pytest-cmd` /
 `--ruff-cmd` / `--mypy-cmd` each accept a single shell-tokenized command
 (parsed with `shlex.split`), so a value containing `-`-prefixed arguments —
 e.g. `uv run pytest tests/ -q` — is usable; a test drives one through the CLI
-and asserts the `-`-prefixed token reached the subprocess. Exit codes: `0` on success, `1` when a
-`gate` verdict fails, `2` on usage error (unknown slug, negative `--limit`).
-Every default is read-only; only `roster --execute` starts anything.
+and asserts the `-`-prefixed token reached the subprocess. Exit codes: `0` on
+success, `1` when a `gate` verdict fails or a `roster --execute` provisioning
+script fails, `2` on usage error (unknown slug, negative `--limit`, argparse
+misuse). `inventory`, `health` and read-only `roster` are reporting commands
+and always exit `0` — read their verdict from `--json`, not from `$?`. Every
+default is read-only; only `roster --execute` starts anything.
 :::
 
 ## Visualization

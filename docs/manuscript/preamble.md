@@ -16,5 +16,5 @@ the sibling suite strictly read-only and never edits a package it grades.
 \usepackage{longtable}
 \usepackage{hyperref}
 \usepackage[capitalise,noabbrev]{cleveref}
-\usepackage{natbib}
+\usepackage[numbers]{natbib}
 ```
