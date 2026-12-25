@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 
+import pytest
 from conftest import PROJECT_ROOT
 
 from bond_ops import manuscript_variables as mv
@@ -127,3 +129,114 @@ def test_config_token_list_matches_generated_map():
         (PROJECT_ROOT / "docs" / "manuscript" / "config.yaml").read_text(encoding="utf-8")
     )
     assert sorted(config["tokens"]) == sorted(mv.build_tokens(PROJECT_ROOT))
+
+
+@pytest.mark.parametrize("payload", ["[]", '"x"', "42", "null"])
+def test_load_generated_non_mapping_json_returns_empty(tmp_path, payload):
+    """Valid JSON that is not an object reads as empty, not AttributeError (#22)."""
+    path = tmp_path / "output" / "variables" / "manuscript_variables.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(payload, encoding="utf-8")
+    assert mv.load_generated(tmp_path) == {}
+
+
+def _write_minimal_manuscript(root):
+    docs = root / "docs" / "manuscript"
+    docs.mkdir(parents=True)
+    (docs / "config.yaml").write_text(
+        "package:\n  name: demo-pkg\n  codename: DEMO\n", encoding="utf-8"
+    )
+    (docs / "01_intro.md").write_text(
+        "# Intro\n\n{{PACKAGE_NAME}} {{CODENAME}}\n", encoding="utf-8"
+    )
+    (docs / "preamble.md").write_text(
+        "# Preamble\n\n```latex\n\\usepackage{amsmath}\n```\n", encoding="utf-8"
+    )
+    return docs
+
+
+def test_extract_preamble_tex():
+    assert mv.extract_preamble_tex("```latex\n\\usepackage{x}\n```\n") == "\\usepackage{x}\n"
+    with pytest.raises(ValueError, match="fenced"):
+        mv.extract_preamble_tex("# no fence here\n")
+
+
+def test_hydrate_manuscript_writes_tokens_and_preamble(tmp_path):
+    _write_minimal_manuscript(tmp_path)
+    written = mv.hydrate_manuscript(tmp_path)
+    assert [path.name for path in written] == ["01_intro.md"]
+    hydrated = (tmp_path / "output" / "manuscript" / "01_intro.md").read_text(encoding="utf-8")
+    assert "demo-pkg DEMO" in hydrated
+    assert "{{" not in hydrated
+    preamble = (tmp_path / "output" / "manuscript" / "preamble.tex").read_text(encoding="utf-8")
+    assert preamble == "\\usepackage{amsmath}\n"
+
+
+def test_hydrate_manuscript_rejects_unresolved_token(tmp_path):
+    docs = _write_minimal_manuscript(tmp_path)
+    (docs / "02_bad.md").write_text("{{NOT_A_TOKEN}}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="NOT_A_TOKEN"):
+        mv.hydrate_manuscript(tmp_path)
+
+
+def _install_fake_pandoc(root, monkeypatch):
+    bindir = root / "bin"
+    bindir.mkdir()
+    log = root / "pandoc.log"
+    for tool in ("pandoc-crossref", "xelatex"):
+        script = bindir / tool
+        script.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        script.chmod(0o755)
+    pandoc = bindir / "pandoc"
+    pandoc.write_text(
+        "#!/bin/sh\n"
+        'printf "%s\\n" "$@" > "$PANDOC_LOG"\n'
+        'if [ "${FAKE_PANDOC_FAIL:-0}" = "1" ]; then\n'
+        '  echo "simulated pandoc warning" >&2\n'
+        "  exit 43\n"
+        "fi\n"
+        'out=""\n'
+        "while [ $# -gt 0 ]; do\n"
+        '  if [ "$1" = "-o" ]; then shift; out="$1"; fi\n'
+        "  shift\n"
+        "done\n"
+        'printf "%s" "%PDF-1.4" > "$out"\n',
+        encoding="utf-8",
+    )
+    pandoc.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+    monkeypatch.setenv("PANDOC_LOG", str(log))
+    return log
+
+
+def test_render_manuscript_runs_pandoc_with_filters(tmp_path, monkeypatch):
+    _write_minimal_manuscript(tmp_path)
+    (tmp_path / "docs" / "manuscript" / "formalism.lua").write_text("-- filter\n", encoding="utf-8")
+    log = _install_fake_pandoc(tmp_path, monkeypatch)
+    pdf = mv.render_manuscript(tmp_path)
+    assert pdf == tmp_path.resolve() / "output" / "pdf" / "bond-ops.pdf"
+    assert pdf.exists()
+    args = log.read_text(encoding="utf-8").splitlines()
+    assert "--fail-if-warnings" in args
+    assert "--filter=pandoc-crossref" in args
+    assert any(arg.startswith("--lua-filter=") and arg.endswith("formalism.lua") for arg in args)
+    assert any(
+        arg.startswith("--include-in-header=") and arg.endswith("preamble.tex") for arg in args
+    )
+    assert any(arg.endswith("01_intro.md") for arg in args)
+
+
+def test_render_manuscript_raises_on_pandoc_failure(tmp_path, monkeypatch):
+    _write_minimal_manuscript(tmp_path)
+    _install_fake_pandoc(tmp_path, monkeypatch)
+    monkeypatch.setenv("FAKE_PANDOC_FAIL", "1")
+    with pytest.raises(RuntimeError, match="pandoc exited 43"):
+        mv.render_manuscript(tmp_path)
+
+
+def test_render_manuscript_missing_prerequisite(tmp_path, monkeypatch):
+    empty = tmp_path / "empty-bin"
+    empty.mkdir()
+    monkeypatch.setenv("PATH", str(empty))
+    with pytest.raises(RuntimeError, match="missing manuscript render prerequisite"):
+        mv.render_manuscript(tmp_path)

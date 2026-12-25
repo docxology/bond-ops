@@ -3,7 +3,7 @@
 Generated from an actual gate run. Do not hand-edit; re-run the commands below
 and replace the values with what they printed.
 
-- **Test count:** 152 passed, 0 failed, 0 skipped (3 live-fleet tests deselected by default)
+- **Test count:** 167 passed, 0 failed, 0 skipped (3 live-fleet tests deselected by default)
 - **Coverage (`src/`, line + branch):** 100.00 %
 - **Statements missed:** 0 · **Partial branches:** 0
 - **Coverage pragmas in `src/bond_ops/`:** 0 (swept and enforced by
@@ -16,11 +16,11 @@ and replace the values with what they printed.
 | `src/bond_ops/cli.py` | 125 | 0 | 26 | 0 | 100.00% |
 | `src/bond_ops/figures.py` | 102 | 0 | 18 | 0 | 100.00% |
 | `src/bond_ops/gates.py` | 157 | 0 | 38 | 0 | 100.00% |
-| `src/bond_ops/health.py` | 129 | 0 | 26 | 0 | 100.00% |
+| `src/bond_ops/health.py` | 135 | 0 | 28 | 0 | 100.00% |
 | `src/bond_ops/inventory.py` | 90 | 0 | 20 | 0 | 100.00% |
-| `src/bond_ops/manuscript_variables.py` | 45 | 0 | 8 | 0 | 100.00% |
-| `src/bond_ops/provision.py` | 59 | 0 | 14 | 0 | 100.00% |
-| **TOTAL** | **707** | **0** | **150** | **0** | **100.00%** |
+| `src/bond_ops/manuscript_variables.py` | 91 | 0 | 22 | 0 | 100.00% |
+| `src/bond_ops/provision.py` | 64 | 0 | 14 | 0 | 100.00% |
+| **TOTAL** | **764** | **0** | **166** | **0** | **100.00%** |
 
 ## What the 100% does and does not include
 
@@ -33,14 +33,12 @@ only production line excluded from measurement by any mechanism here; two tests
 in `tests/test_guardrails.py` pin the exclusion list and assert the pattern
 matches in `cli.py` and nowhere else.
 
-Movement since the previous receipt: the audit-remediation pass made the
-default suite standalone (live-fleet tests carry the `live_fleet` marker and
-are deselected by default; three tests moved out of the default run),
-match `lineage_sweep` skip tokens against the path relative to the package
-root (health.py: +1 statement, +2 branches), validate the `package` shape in
-`read_identity` (manuscript_variables.py: +3 statements, +2 branches), and
-quote every interpolated provision-command value with `shlex.quote`
-(provision.py: +3 statements), all with regression tests.
+Movement since the previous receipt: the round-2 remediation added the
+unreadable/non-UTF-8 `pyproject.toml` guards in `health.probe_layout`, flattened
+control characters in provisioning-script comments, validated non-mapping token
+JSON in `manuscript_variables.load_generated`, and added the manuscript
+hydration/render pipeline (`extract_preamble_tex`, `hydrate_manuscript`,
+`render_manuscript`), all with real-file regression tests.
 
 ## How it was measured
 

@@ -21,6 +21,12 @@ keywords:
   - provisioning
   - reproducible tooling
 
+# pandoc-crossref display labels used by scripts/z_render_manuscript.py
+figPrefix: Figure
+eqnPrefix: Equation
+tblPrefix: Table
+secPrefix: Section
+
 tokens:
   - SUITE_NAME
   - PACKAGE_NAME

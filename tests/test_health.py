@@ -334,3 +334,45 @@ def test_probe_layout_malformed_pyproject(tmp_path):
     probes = h.probe_layout(pkg, "pkg")
     assert probes["has_pyproject"] is True
     assert probes["pyproject_matches_slug"] is False
+
+
+def test_probe_layout_invalid_utf8_pyproject(tmp_path):
+    """A non-UTF-8 pyproject degrades to name-unknown instead of aborting health."""
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "pyproject.toml").write_bytes(b"\xff\xfe[project]\nname = 'pkg'\n")
+    probes = h.probe_layout(pkg, "pkg")
+    assert probes["has_pyproject"] is True
+    assert probes["pyproject_matches_slug"] is False
+    report = h.health(pkg, slug="pkg")
+    assert report.probes["has_pyproject"] is True
+    assert report.probes["pyproject_matches_slug"] is False
+    assert report.layout_ok is False
+
+
+def test_probe_layout_unreadable_pyproject(tmp_path):
+    """An unreadable pyproject degrades to name-unknown instead of aborting health."""
+    if os.geteuid() == 0:
+        raise AssertionError(
+            "run this suite as a non-root user: root can read a chmod-000 file, "
+            "so the unreadable-pyproject branch would go unexercised"
+        )
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    pyproject = pkg / "pyproject.toml"
+    pyproject.write_text('[project]\nname = "pkg"\n', encoding="utf-8")
+    pyproject.chmod(0o000)
+    try:
+        probes = h.probe_layout(pkg, "pkg")
+    finally:
+        pyproject.chmod(0o600)
+    assert probes["has_pyproject"] is True
+    assert probes["pyproject_matches_slug"] is False
+
+
+def test_probe_layout_without_pyproject(tmp_path):
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    probes = h.probe_layout(pkg, "pkg")
+    assert probes["has_pyproject"] is False
+    assert probes["pyproject_matches_slug"] is False

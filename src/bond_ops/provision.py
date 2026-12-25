@@ -107,6 +107,11 @@ def build_roster(
     return tuple(entries)
 
 
+def _comment_text(value: str) -> str:
+    """Flatten control characters so a value cannot break out of a comment."""
+    return "".join(" " if ch in "\r\n" or ord(ch) < 32 or ord(ch) == 127 else ch for ch in value)
+
+
 def render_provision_script(
     entries: tuple[RosterEntry, ...],
     *,
@@ -119,10 +124,12 @@ def render_provision_script(
     package creates a workspace, starts a Hermes agent in its pane, and (when a
     mission prompt file exists) submits that brief fire-and-forget.
 
-    Every interpolated value (``herdr``, the slug, the package ``cwd`` and the
-    prompt path) is passed through :func:`shlex.quote`, so a path containing
-    shell metacharacters (``$()``, quotes, spaces) reaches the command as a
-    literal argument and is never evaluated by the shell.
+    Every interpolated value passed on a command line (``herdr``, the slug,
+    the package ``cwd`` and the prompt path) is passed through
+    :func:`shlex.quote`, so a path containing shell metacharacters (``$()``,
+    quotes, spaces) reaches the command as a literal argument and is never
+    evaluated by the shell. Comment lines flatten control characters to spaces
+    so a newline in a path cannot terminate the comment and become live code.
     """
     herdr_cmd = shlex.quote(herdr)
     lines: list[str] = [
@@ -137,7 +144,10 @@ def render_provision_script(
     ]
     for entry in entries:
         slug = shlex.quote(entry.slug)
-        lines.append(f"# {entry.slug} ({entry.kind}) — cwd {entry.cwd}")
+        comment_slug = _comment_text(entry.slug)
+        comment_kind = _comment_text(entry.kind)
+        comment_cwd = _comment_text(entry.cwd)
+        lines.append(f"# {comment_slug} ({comment_kind}) — cwd {comment_cwd}")
         lines.append(
             f"out=$({herdr_cmd} workspace create --label {slug} "
             f"--cwd {shlex.quote(entry.cwd)} --no-focus)"
@@ -153,7 +163,7 @@ def render_provision_script(
             lines.append(f'{herdr_cmd} agent prompt {slug} "$(cat {shlex.quote(entry.prompt)})"')
         else:
             lines.append(
-                f"# (no mission prompt file for {entry.slug}; supply one under the "
+                f"# (no mission prompt file for {comment_slug}; supply one under the "
                 "prompts dir to brief this agent)"
             )
         lines.append("")

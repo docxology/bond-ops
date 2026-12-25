@@ -19,8 +19,10 @@ in the numbered prose sections is generated here.
 from __future__ import annotations
 
 import json
+import re
+import shutil
+import subprocess
 from pathlib import Path
-from typing import cast
 
 import yaml
 
@@ -122,5 +124,95 @@ def load_generated(project_root: str | Path) -> dict[str, str]:
         # A corrupt token file reads as "nothing generated yet"; the generator
         # rewrites it. Covered by an explicit test.
         return {}
-    payload = cast("dict[str, object]", data)
-    return {str(k): str(v) for k, v in payload.items() if isinstance(v, (str, int, float))}
+    if not isinstance(data, dict):
+        return {}
+    return {str(k): str(v) for k, v in data.items() if isinstance(v, (str, int, float))}
+
+
+_PREAMBLE_BLOCK = re.compile(r"```latex\s*\n(.*?)```", re.DOTALL)
+
+
+def extract_preamble_tex(preamble_text: str) -> str:
+    """Return the LaTeX payload from the fenced ``latex`` block in preamble.md."""
+    match = _PREAMBLE_BLOCK.search(preamble_text)
+    if match is None:
+        raise ValueError("docs/manuscript/preamble.md has no fenced ```latex block")
+    return match.group(1)
+
+
+def hydrate_manuscript(project_root: str | Path) -> list[Path]:
+    """Write token-resolved copies of the manuscript sections to output/.
+
+    Numbered sections are written under ``output/manuscript/`` with every
+    ``{{TOKEN}}`` replaced from :func:`build_tokens`; a remaining placeholder
+    raises rather than silently shipping an unhydrated draft. The LaTeX
+    preamble is extracted from ``docs/manuscript/preamble.md`` into
+    ``output/manuscript/preamble.tex`` for Pandoc's ``--include-in-header``.
+    """
+    root = Path(project_root).resolve()
+    tokens = build_tokens(root)
+    source_dir = root / "docs" / "manuscript"
+    out_dir = root / "output" / "manuscript"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for md in sorted(source_dir.glob("[0-9]*.md")):
+        text = md.read_text(encoding="utf-8")
+        for key, value in tokens.items():
+            text = text.replace("{{" + key + "}}", value)
+        unresolved = sorted(set(re.findall(r"\{\{([A-Z_][A-Z0-9_]*)\}\}", text)))
+        if unresolved:
+            raise ValueError(f"{md.name}: unresolved manuscript token(s): {', '.join(unresolved)}")
+        target = out_dir / md.name
+        target.write_text(text, encoding="utf-8")
+        written.append(target)
+    preamble_text = (source_dir / "preamble.md").read_text(encoding="utf-8")
+    (out_dir / "preamble.tex").write_text(extract_preamble_tex(preamble_text), encoding="utf-8")
+    return written
+
+
+_PANDOC_PREREQUISITES = ("pandoc", "pandoc-crossref", "xelatex")
+
+
+def render_manuscript(project_root: str | Path, *, output_pdf: str | Path | None = None) -> Path:
+    """Hydrate the manuscript and render it to PDF with Pandoc + XeLaTeX.
+
+    Prerequisites (resolved through ``PATH``): ``pandoc`` with ``--citeproc``,
+    a matching ``pandoc-crossref`` filter, and ``xelatex``. The repository's
+    ``docs/manuscript/formalism.lua`` filter resolves the definition and
+    proposition references; ``pandoc-crossref`` resolves figures, tables,
+    equations and sections.
+    """
+    missing = [tool for tool in _PANDOC_PREREQUISITES if shutil.which(tool) is None]
+    if missing:
+        raise RuntimeError("missing manuscript render prerequisite(s): " + ", ".join(missing))
+
+    root = Path(project_root).resolve()
+    source_dir = root / "docs" / "manuscript"
+    hydrated_dir = root / "output" / "manuscript"
+    hydrate_manuscript(root)
+    target = (
+        Path(output_pdf) if output_pdf is not None else root / "output" / "pdf" / "bond-ops.pdf"
+    )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    sections = sorted(hydrated_dir.glob("[0-9]*.md"))
+    cmd = [
+        "pandoc",
+        "--standalone",
+        "--fail-if-warnings",
+        "--pdf-engine=xelatex",
+        "--number-sections",
+        f"--metadata-file={source_dir / 'config.yaml'}",
+        f"--include-in-header={hydrated_dir / 'preamble.tex'}",
+        f"--resource-path={source_dir}",
+        "--filter=pandoc-crossref",
+        f"--lua-filter={source_dir / 'formalism.lua'}",
+        "--citeproc",
+        f"--bibliography={source_dir / 'references.bib'}",
+        *[str(section) for section in sections],
+        "-o",
+        str(target),
+    ]
+    proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"pandoc exited {proc.returncode}:\n{proc.stdout}{proc.stderr}")
+    return target
