@@ -14,7 +14,7 @@
   package's own directory; never all packages in one pytest process
   ([@prop:isolation]).
 - **Figures**: rendered headlessly (Agg) into `output/figures/` by
-  `scripts/z_generate_figures.py`, byte-deterministic for fixed inputs.
+  `scripts/z_generate_figures.py`, byte-identical for fixed input data within the same pinned rendering environment.
 
 The toolchain is pinned via `uv.lock` ([@tbl:toolchain]).
 

@@ -44,7 +44,7 @@ herdr workspace list | python3 -c "import sys,json;w=json.load(sys.stdin)['resul
 
 ### Verification — claims not yet bound by a test that can fail
 
-#### V1. "Byte-deterministic figures" is asserted only within one process
+#### V1. "Byte-deterministic figures" claim scoped to one pinned environment (resolved 2026-12-25)
 
 `tests/test_figures.py:38` (and the three sibling assertions) render twice **in the
 same interpreter, same matplotlib, same fonts** and compare bytes. Matplotlib
@@ -62,6 +62,12 @@ matplotlib) that can actually fail when the toolchain moves.
 *Demonstrate with:* `uv run pytest tests/test_figures.py -v` plus
 `rg -n "byte-deterministic|byte-identical" docs/` showing every site
 carries the same scope word.
+
+*Resolution:* the module docstring, README, source guide, testing guide,
+experimental setup, reproducibility section, and limitations section now all
+state "same pinned rendering environment" (bound by
+`tests/test_guardrails.py::test_figure_determinism_claim_is_environment_scoped`),
+and `docs/_generated/COUNTS.md` records the measured environment.
 
 ---
 

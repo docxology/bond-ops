@@ -7,7 +7,10 @@ Subcommands (all read-only / informational by default):
 
     ops gate  [--json] [--only a,b] [--limit N] [--timeout S]
               [--no-ruff] [--no-mypy] [--suite-root PATH]
+              [--require-complete] [--out PATH]
         Run the per-package quality gate (one subprocess per package).
+        --require-complete also fails when any selected roster package is
+        absent on disk; --out writes the JSON manifest to PATH.
 
     ops health  [--json] [--suite-root PATH]
         Per-repo git health, required-file presence, lineage sweep.
@@ -36,6 +39,7 @@ from .gates import (
     DEFAULT_TIMEOUT,
     manifest_to_json,
     run_aggregate_gate,
+    write_manifest,
 )
 from .inventory import (
     BOND_OPS_CODENAME,
@@ -133,12 +137,21 @@ def _cmd_gate(args: argparse.Namespace) -> int:
     except ValueError as exc:  # negative --limit
         print(f"ops: error: {exc}", file=sys.stderr)
         return 2
+    if args.out:
+        write_manifest(report, args.out)
     if args.json:
         print(manifest_to_json(report))
-    else:
+    elif not args.out:
         from .gates import format_report
 
         print(format_report(report))
+    if args.require_complete and report.missing_count:
+        missing = ", ".join(r.slug for r in report.results if not r.present)
+        print(
+            f"ops: error: incomplete gate roster; missing package(s): {missing}",
+            file=sys.stderr,
+        )
+        return 1
     return 0 if report.all_pass else 1
 
 
@@ -261,6 +274,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gate.add_argument("--no-ruff", action="store_true", help="skip ruff checks")
     gate.add_argument("--no-mypy", action="store_true", help="skip mypy checks")
+    gate.add_argument(
+        "--require-complete",
+        action="store_true",
+        help="exit 1 and name missing packages when any selected roster package is absent",
+    )
+    gate.add_argument(
+        "--out",
+        default=None,
+        help="write the JSON gate manifest to PATH instead of printing the human report",
+    )
     gate.add_argument("--pytest-cmd", default=None, type=str, help=argparse.SUPPRESS)
     gate.add_argument("--ruff-cmd", default=None, type=str, help=argparse.SUPPRESS)
     gate.add_argument("--mypy-cmd", default=None, type=str, help=argparse.SUPPRESS)

@@ -30,7 +30,7 @@ codename. The check is only as fresh as the packages it reads.
 
 ## Determinism has a same-environment scope
 
-Gate manifests are byte-identical for an unchanged fleet ([@prop:manifest-determinism]), but figure bytes are deterministic *within a pinned environment*:
+Gate manifests are byte-identical for an unchanged fleet ([@prop:manifest-determinism]), but figure bytes are deterministic *within the same pinned rendering environment*:
 changing the matplotlib/font stack can move PNG bytes even for identical inputs.
 The figure guarantee is therefore reproduced under a fixed toolchain rather than
 claimed unconditionally across every platform.
