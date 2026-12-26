@@ -179,6 +179,26 @@ def test_manuscript_quoted_inventory_line_is_what_the_cli_prints(capsys, tmp_pat
     assert expected in out, f"manuscript quotes {expected!r}; CLI printed:\n{out}"
 
 
+def test_figure_determinism_claim_is_environment_scoped():
+    """Every figure-determinism claim names the same pinned environment scope."""
+    claim_sites = (
+        "src/bond_ops/figures.py",
+        "README.md",
+        "src/AGENTS.md",
+        "docs/testing_philosophy.md",
+        "docs/manuscript/05_experimental_setup.md",
+        "docs/manuscript/06_reproducibility.md",
+        "docs/manuscript/08_limitations_and_uncertainty.md",
+    )
+    phrase = "pinned rendering environment"
+    missing = [
+        site
+        for site in claim_sites
+        if phrase not in " ".join((PROJECT_ROOT / site).read_text(encoding="utf-8").split())
+    ]
+    assert missing == [], f"determinism scope missing from: {missing}"
+
+
 def test_version_matches_pyproject():
     """``bond_ops.__version__`` must equal the installed ``[project] version``.
 

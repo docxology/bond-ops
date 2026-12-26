@@ -92,6 +92,76 @@ def test_gate_limit(capsys, tmp_path, fake_uv):
     assert data["summary"]["total"] == 1
 
 
+def test_gate_require_complete_fails_and_names_missing_packages(capsys, tmp_path, fake_uv):
+    root = tmp_path / "fleet"
+    root.mkdir()
+    make_package(root, "bond-ops")
+    code = main(
+        [
+            "gate",
+            "--json",
+            "--only",
+            "bond-ops,dr_no",
+            "--require-complete",
+            "--suite-root",
+            str(root),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "dr_no" in captured.err
+    assert json.loads(captured.out)["summary"]["missing"] == 1
+
+
+def test_gate_default_still_passes_when_selected_roster_has_missing(capsys, tmp_path, fake_uv):
+    root = tmp_path / "fleet"
+    root.mkdir()
+    make_package(root, "bond-ops")
+    code = main(["gate", "--json", "--only", "bond-ops,dr_no", "--suite-root", str(root)])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert json.loads(captured.out)["summary"]["missing"] == 1
+
+
+def test_gate_out_writes_same_bytes_as_json(capsys, tmp_path, fake_uv):
+    root = tmp_path / "fleet"
+    root.mkdir()
+    make_package(root, "bond-ops")
+    json_code = main(["gate", "--json", "--only", "bond-ops", "--suite-root", str(root)])
+    json_output = capsys.readouterr().out
+    out_path = tmp_path / "nested" / "reports" / "gate.json"
+    out_code = main(
+        ["gate", "--only", "bond-ops", "--out", str(out_path), "--suite-root", str(root)]
+    )
+    captured = capsys.readouterr()
+    assert json_code == out_code == 0
+    assert captured.out == ""
+    assert out_path.read_text(encoding="utf-8") == json_output
+    assert json.loads(out_path.read_text(encoding="utf-8"))["manifest"] == "bond-ops-gate"
+
+
+def test_gate_out_and_json_emit_the_same_manifest(capsys, tmp_path, fake_uv):
+    root = tmp_path / "fleet"
+    root.mkdir()
+    make_package(root, "bond-ops")
+    out_path = tmp_path / "gate.json"
+    code = main(
+        [
+            "gate",
+            "--json",
+            "--only",
+            "bond-ops",
+            "--out",
+            str(out_path),
+            "--suite-root",
+            str(root),
+        ]
+    )
+    output = capsys.readouterr().out
+    assert code == 0
+    assert out_path.read_text(encoding="utf-8") == output
+
+
 def test_gate_unknown_slug(capsys, tmp_path):
     root = tmp_path / "fleet"
     root.mkdir()

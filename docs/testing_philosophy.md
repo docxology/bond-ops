@@ -41,7 +41,7 @@ substitution is a mock.
 | Provisioning execute | A real `herdr` shell script on an override `PATH`: one that satisfies the daemon check and emits the `workspace create` JSON payload, and a chattier variant that writes a transcript to stdout so the CLI's echo branch runs for real. The daemon-absent guard runs with `PATH` set to a sterile directory holding only symlinked `bash` and `python3` — the `no_herdr_path` fixture, which asserts `shutil.which("herdr") is None` before the script runs. This sentence used to be aspirational: the test inherited the ambient `PATH`, so on a machine with a live herdr daemon it silently took the *success* branch and issued real `workspace create` calls. |
 | Layout probes | Real `pyproject.toml` / `tests/` / `src/` files under `tmp_path`, in both the matching and the name-drift case. |
 | Toolchain probe | Real `git` / `uv` / `python` on `PATH`, plus a deliberately nonexistent binary for the `None` branch. |
-| Figures | Real PNG files written to `tmp_path`, checked for the PNG magic bytes and for byte-identical output across two renders. |
+| Figures | Real PNG files written to `tmp_path`, checked for the PNG magic bytes and for byte-identical output across two renders within the same pinned rendering environment. |
 | Recovery paths | A real malformed `config.yaml`, a real corrupt `manuscript_variables.json`. |
 | The live fleet | `tests/test_real_fleet.py` runs the gate runner and the health / layout / toolchain probes against the actual sibling packages under the suite root (the directory holding this checkout; `inventory.DEFAULT_SUITE_ROOT`). The sibling-dependent tests carry the `live_fleet` marker and are **opt-in** (`pytest -m live_fleet`); `addopts` deselects them so the default gate passes in a standalone clone. The self-gate and toolchain probes stay in the default run. |
 
@@ -113,8 +113,10 @@ guard".
 - **No randomness.** No `random` draws, no set-iteration order leaking into
   output, no dependence on filesystem listing order — `reconcile` sorts its
   unexpected set, and every sweep follows canonical roster order.
-- **Figures are byte-checked.** Fixed figure sizes, fixed dpi, Agg backend, and
-  `MPLBACKEND=Agg` set in `conftest.py` so no test can open a display.
+- **Figures are byte-checked within the same pinned rendering environment.**
+  Fixed figure sizes, fixed dpi, Agg backend, and `MPLBACKEND=Agg` set in
+  `conftest.py` so no test can open a display; cross-environment byte identity
+  is not claimed (see [the manuscript limitations](manuscript/08_limitations_and_uncertainty.md)).
 - **Nested pytest runs pass `-p no:cacheprovider`**, so a child run cannot
   leave cache state that changes a later run.
 

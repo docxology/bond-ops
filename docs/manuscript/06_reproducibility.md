@@ -23,7 +23,7 @@ failing one.
   and provisioning execution reads actual `subprocess` output and actual
   files — there is no mock or simulated state.
 - **Determinism tests.** The test suite pins coverage parsing, manifest
-  shape, roster order, provisioning script text, and figure bytes. The
+  shape, roster order, provisioning script text, and figure bytes within the same pinned rendering environment. The
   cross-run claim is checked by running the gate *twice* — two separate live
   invocations, each spawning its own real test subprocess against the same
   on-disk fleet — and diffing the two payloads, at both the module and the CLI

@@ -9,9 +9,11 @@ The QUARTERMASTER renders four canonical figures:
 - ``gate_coverage`` / ``gate_verdicts`` — a real gate report's measured
   coverage bars and per-check verdict heatmap.
 
-Every figure is byte-deterministic for the same inputs (fixed sizes, dpi,
-Agg backend, colourblind-safe palette). Figures are rendered from canonical
-data and real reports — never from fabricated values.
+Every figure is byte-identical for fixed input data within the same pinned
+rendering environment (fixed sizes, dpi, Agg backend, colourblind-safe palette,
+and the same Python/matplotlib/font/platform stack). Cross-environment byte
+identity is not claimed. Figures are rendered from canonical data and real
+reports — never from fabricated values.
 """
 
 from __future__ import annotations
