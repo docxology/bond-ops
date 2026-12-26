@@ -28,3 +28,9 @@ jobs:
             echo "lineage marker found" >&2
             exit 1
           fi
+      - name: Check version consistency
+        run: uv run --no-sync python scripts/check_versioning.py
+      - name: Validate and render standard manuscript surface
+        run: |
+          uv run --no-sync python scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
+          uv run --no-sync python scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript --check

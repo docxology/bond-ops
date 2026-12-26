@@ -15,6 +15,15 @@ here is a constraint on how this package may change, not background reading.
 | [`testing_philosophy.md`](testing_philosophy.md) | The zero-mock, real-subprocess, real-filesystem test doctrine and the determinism rules that go with it. | Before writing or changing a test. |
 | [`AGENTS.md`](AGENTS.md) | The reading order for the three documents above. | On arrival. |
 | [`_generated/COUNTS.md`](_generated/COUNTS.md) | The live measured test count and coverage percentage. Regenerated from an actual run — never hand-edited, never quoted in other prose. | When you need the current numbers. |
+| [`documentation-index.md`](documentation-index.md) | Complete documentation index. | When you need the full document map. |
+| [`verification.md`](verification.md) | Exact verification commands and expected outcomes. | Before opening a PR or release. |
+| [`repository-standard.md`](repository-standard.md) | Public-repository standard this repository follows. | Before standard-compliance changes. |
+| [`guides/getting-started.md`](guides/getting-started.md) | Setup and local checks. | On a fresh checkout. |
+| [`guides/testing.md`](guides/testing.md) | Tests, coverage floor, and CI. | Before writing or running tests. |
+| [`guides/manuscript-rendering.md`](guides/manuscript-rendering.md) | Token hydration and standard manuscript render contract. | Before touching manuscript files. |
+| [`guides/versioning-and-releases.md`](guides/versioning-and-releases.md) | Version consistency and release checklist. | Before a release. |
+| [`api/README.md`](api/README.md) | API reference organization and index. | When using `bond_ops` programmatically. |
+| [`releases/v0.1.0.md`](releases/v0.1.0.md) | Release notes for v0.1.0. | When checking release contents. |
 
 ## Reading order
 

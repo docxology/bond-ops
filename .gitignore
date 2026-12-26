@@ -15,3 +15,4 @@ __pycache__/
 
 # Regenerable artifacts — never commit these (script smoke tests write here).
 output/
+output/manuscript/

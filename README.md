@@ -154,6 +154,11 @@ not quoted here — a number in prose goes stale without anything failing.
 If `uv` reports `Failed to initialize cache`, that is a sandbox restriction on
 `~/.cache/uv`, not a package failure; re-run outside the sandbox.
 
+## License
+
+MIT License — see [LICENSE](LICENSE). Citation metadata is in
+[CITATION.cff](CITATION.cff) and [docs/package-maintenance.md](docs/package-maintenance.md).
+
 ## Documentation
 
 - [`docs/README.md`](docs/README.md) — documentation index for the package.
