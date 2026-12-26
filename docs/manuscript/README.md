@@ -3,6 +3,31 @@
 Identity and design record for bond-ops (QUARTERMASTER). See `SYNTAX.md` for
 the token map and `AGENTS.md` for the folder contract.
 
+## Repository-standard manuscript contract
+
+The numbered sections above remain the maintained token-driven design record.
+They intentionally contain `{{TOKEN}}` placeholders resolved from
+`docs/manuscript/config.yaml` and live code constants by
+`bond_ops.manuscript_variables` into the git-ignored `output/manuscript/`
+directory; keep that token source, the `tokens:` list in `config.yaml`, and the
+hydration workflow intact.
+
+Because the repository-standard render contract requires the files listed in
+`config.yaml` → `files` to be placeholder-free, that list names three
+placeholder-free standard sections kept alongside the numbered record:
+`standard_overview.md`, `standard_verification.md`, and `standard_references.md`.
+They summarize the repository, verification commands, and bibliography facts
+without adding token placeholders. Run the standard render with:
+
+```bash
+uv run python scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
+uv run python scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript --check
+```
+
+The deterministic manifest is `output/manuscript/render_manifest.json`. The
+same split is declared in `compliance_profile.yaml` (`manuscript.files`,
+`original_token_hydrated_sections`, `token_hydrator`).
+
 ## Sections
 
 | File | Section |

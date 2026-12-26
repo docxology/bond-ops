@@ -4,6 +4,32 @@ package:
   name: bond-ops
   codename: QUARTERMASTER
 
+paper:
+  title: "BOND-OPS: Fleet Health, Aggregate Gates, and Provisioning for PROJECT BOND"
+  version: "0.1.0"
+
+authors:
+  - name: "Daniel Ari Friedman"
+    orcid: "0000-0001-6232-9096"
+    email: "daniel@activeinference.institute"
+    affiliation: "Active Inference Institute"
+    corresponding: true
+
+publication:
+  journal: "PROJECT BOND — Infrastructure Package Series"
+  year: "2026"
+  medium: "software repository (github.com/docxology/bond-ops)"
+
+# Repository-standard manuscript files: placeholder-free overview,
+# verification, and references sections. The original numbered token-driven
+# design record remains under docs/manuscript/ and is hydrated by
+# scripts/z_render_manuscript.py / bond_ops.manuscript_variables into
+# output/manuscript/.
+files:
+  - "standard_overview.md"
+  - "standard_verification.md"
+  - "standard_references.md"
+
 meta:
   title: "BOND-OPS: Fleet Health, Aggregate Gates, and Provisioning for PROJECT BOND"
   subtitle: "Layer-4 QUARTERMASTER — roster reconciliation, one-package-per-subprocess quality gates, repo health probes, and read-only herdr provisioning"
