@@ -76,10 +76,10 @@ Runs the canonical per-package gate and reduces it to a verdict.
   truncated table cannot mask a reported number.
 - `coverage_stats(values)` — `measured` / `mean` / `min` / `max`, all `None`
   when nothing was measured.
-- `gate_one(dir, ...)` — pytest, then optionally ruff and mypy, each its own
-  subprocess with `cwd` set to the package. An absent directory returns
-  `present=False, passed=False`. A timeout or launch failure is caught and
-  recorded as a failed result carrying the exception text — never as a pass.
+- `gate_one(dir, ...)` — pytest and each enabled Ruff or mypy check must pass.
+  Each runs in its own subprocess with `cwd` set to the package. An absent
+  directory returns `present=False, passed=False`. A timeout or launch failure
+  produces a failed result carrying the exception text.
 - `run_aggregate_gate(...)` — `gate_one` across the roster, with `only_slugs`
   and `limit` as deterministic filters. `limit=0` gates *nothing*; a negative
   limit raises `ValueError`.
@@ -104,11 +104,12 @@ fail for a failing one — which is exactly the case a fleet gate exists to
 report on. The two-invocation determinism tests drive a failing package on
 purpose so this cannot regress.
 
-Note the verdict semantics: `all_pass` requires at least one present package
-and zero failures among the present ones. Packages *missing* from disk are
-counted in `missing_count` but do not by themselves fail the gate — use
-`ops inventory` for "is the fleet complete?" and `ops gate` for "does what is
-here pass?".
+`all_pass` requires at least one present package and zero failures among
+the present ones. By default, missing packages contribute to `missing_count`
+only. With `ops gate --require-complete`, the CLI also names missing selected
+packages on stderr and exits 1, leaving the manifest verdict unchanged.
+`--out PATH` writes the JSON manifest even on that failure. Add `--json`
+to print the same manifest to stdout.
 
 ### `health.py` — per-repo health and drift probes
 

@@ -11,6 +11,7 @@ import pytest
 from conftest import make_package, read_log
 
 from bond_ops.cli import COMMANDS, _parse_only, _resolve_root, build_parser, main
+from bond_ops.gates import parse_manifest
 from bond_ops.inventory import DEFAULT_SUITE_ROOT
 
 
@@ -92,10 +93,14 @@ def test_gate_limit(capsys, tmp_path, fake_uv):
     assert data["summary"]["total"] == 1
 
 
-def test_gate_require_complete_fails_and_names_missing_packages(capsys, tmp_path, fake_uv):
+@pytest.mark.parametrize("write_file", [False, True])
+def test_gate_require_complete_fails_and_names_missing_packages(
+    capsys, tmp_path, fake_uv, write_file
+):
     root = tmp_path / "fleet"
     root.mkdir()
     make_package(root, "bond-ops")
+    out_path = tmp_path / "reports" / "gate.json"
     code = main(
         [
             "gate",
@@ -103,6 +108,7 @@ def test_gate_require_complete_fails_and_names_missing_packages(capsys, tmp_path
             "--only",
             "bond-ops,dr_no",
             "--require-complete",
+            *(["--out", str(out_path)] if write_file else []),
             "--suite-root",
             str(root),
         ]
@@ -110,7 +116,13 @@ def test_gate_require_complete_fails_and_names_missing_packages(capsys, tmp_path
     captured = capsys.readouterr()
     assert code == 1
     assert "dr_no" in captured.err
-    assert json.loads(captured.out)["summary"]["missing"] == 1
+    data = json.loads(captured.out)
+    assert data["summary"]["missing"] == 1
+    assert data["summary"]["all_pass"] is True
+    if write_file:
+        written = out_path.read_text(encoding="utf-8")
+        assert written == captured.out
+        assert parse_manifest(written) == data
 
 
 def test_gate_default_still_passes_when_selected_roster_has_missing(capsys, tmp_path, fake_uv):
