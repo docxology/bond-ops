@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bond-ops"
-version = "0.1.0"
+version = "2026.12.29"
 license = {text = "MIT"}
 description = "Fleet health, aggregate gates, and provisioning for the 33-package PROJECT BOND suite (QUARTERMASTER)."
 authors = [

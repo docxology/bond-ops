@@ -10,7 +10,7 @@
   },
   "codeRepository": "https://github.com/docxology/bond-ops",
   "license": "MIT",
-  "version": "0.1.0",
+  "version": "2026.12.29",
   "keywords": ["project-bond", "fleet-operations", "quality-gates"],
   "programmingLanguage": "Python",
   "dateCreated": "2026-08-04"

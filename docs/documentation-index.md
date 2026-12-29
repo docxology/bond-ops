@@ -1,6 +1,6 @@
 # Documentation index — bond-ops
 
-Index of all tracked documentation for `bond-ops` (QUARTERMASTER, v0.1.0).
+Index of all tracked documentation for `bond-ops` (QUARTERMASTER, v2026.12.29).
 
 | Document | Purpose |
 | --- | --- |

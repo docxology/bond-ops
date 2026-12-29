@@ -1,6 +1,6 @@
 # Maintain the bond-ops package
 
-The distribution at this revision is `bond-ops` 0.1.0, with
+The distribution at this revision is `bond-ops` 2026.12.29, with
 Python compatibility `>=3.12`. This checkout selects Python 3.15 in [`.python-version`](../.python-version).
 [Project metadata](../pyproject.toml) declares the package and compatibility.
 [The lockfile](../uv.lock) records resolved dependency versions and sources.

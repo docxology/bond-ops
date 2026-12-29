@@ -1,7 +1,7 @@
 # Overview
 
 BOND-OPS (codename QUARTERMASTER) is the Layer-4 fleet-operations package of
-PROJECT BOND, version 0.1.0, released under the MIT License. It keeps the
+PROJECT BOND, development version 2026.12.29, under the MIT License. It keeps the
 canonical suite roster as frozen data, reconciles the roster against live
 directories, runs per-package quality gates (pytest with the 90% coverage
 floor plus ruff and mypy) one package per subprocess, reports per-repository

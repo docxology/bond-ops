@@ -28,4 +28,4 @@ __all__ = [
     "SUITE_SIZE",
 ]
 
-__version__ = "0.1.0"
+__version__ = "2026.12.29"

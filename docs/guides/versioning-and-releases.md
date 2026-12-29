@@ -1,14 +1,18 @@
 # Versioning and releases — bond-ops
 
-`bond-ops` uses Semantic Versioning. The current version is `0.1.0`, and it
-must agree across:
+Use calendar versions (`YYYY.MM.DD`) for development. A planned changelog entry identifies a development version. Publish release notes and a date only when the release ships. Keep earlier tags and release identifiers unchanged.
+
+Keep development version `2026.12.29` in all the following records.
 
 - `pyproject.toml` → `[project].version`
 - `src/bond_ops/__init__.py` → `__version__`
 - `CITATION.cff` → `version`
-- newest released heading in `CHANGELOG.md`
+- first version heading in `CHANGELOG.md`
+- `docs/manuscript/config.yaml`, `codemeta.json` and `.zenodo.json`
 
-Check consistency with:
+The historical citation for `0.1.0` records `2026-08-04`. The repository-standard snapshot in the changelog is dated `2026-12-26`. Leave `date-released` unset for the new development version until publication.
+
+Run the consistency check from the project root.
 
 ```bash
 uv run python scripts/check_versioning.py
