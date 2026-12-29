@@ -21,7 +21,7 @@ uv run python scripts/render_manuscript.py --root . --formats md,html --output-d
 | Tests and coverage | `uv run pytest tests/ --cov=src --cov-fail-under=90` | All standalone tests pass; 90% line+branch coverage floor on `src/`; live-fleet tests are opt-in via `-m live_fleet` |
 | Lint, format, types | `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` | No findings |
 | Lineage hygiene | `rg -n "template[_]code_project" ...` | No matches |
-| Version consistency | `uv run python scripts/check_versioning.py` | `pyproject.toml`, `bond_ops.__version__`, `CITATION.cff`, and newest `CHANGELOG.md` heading all report `0.1.0` |
+| Version consistency | `uv run python scripts/check_versioning.py` | `pyproject.toml`, `bond_ops.__version__`, `CITATION.cff`, and newest `CHANGELOG.md` heading all report `2026.12.29` |
 | Token and figure artifacts | `scripts/z_generate_manuscript_variables.py`, `scripts/z_generate_figures.py` | Token map written to `output/variables/`; four figures under `output/figures/`; every `{{TOKEN}}` in the numbered design record resolves |
 | Standard manuscript contract | `scripts/render_manuscript.py` render and `--check` | The three `files` entries in `docs/manuscript/config.yaml` exist, are non-empty, contain no placeholders, and match the SHA-256 `output/manuscript/render_manifest.json` |
 | Documentation and standard | `docs/` links and `check_compliance.py` | Required standard checks pass |

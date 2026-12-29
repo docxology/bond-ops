@@ -1,7 +1,7 @@
-# API index — `bond_ops` (QUARTERMASTER, v0.1.0)
+# API index — `bond_ops` (QUARTERMASTER, v2026.12.29)
 
 Top-level package: `bond_ops` (`src/bond_ops/__init__.py`). It exports
-`__version__ = "0.1.0"`, `BOND_OPS_CODENAME`, `SUITE_NAME`, `FILM_COUNT`,
+`__version__ = "2026.12.29"`, `BOND_OPS_CODENAME`, `SUITE_NAME`, `FILM_COUNT`,
 `INFRA_COUNT`, and `SUITE_SIZE`.
 
 ## Core modules
