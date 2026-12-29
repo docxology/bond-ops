@@ -7,6 +7,12 @@ here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Clarified that enabled Ruff and mypy checks can fail a package gate.
+- Removed completed `ops gate --require-complete` and `--out` work from the
+  backlog and documented how the flags interact.
+
 ## [2026.12.29] (planned)
 
 ### Changed

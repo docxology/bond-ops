@@ -93,39 +93,6 @@ importing nothing from sibling packages.
 *Demonstrate with:* `uv run python scripts/ops_gate.py inventory` and
 `uv run pytest tests/test_inventory.py -k registry -v`.
 
-#### E2. `--require-complete` for the aggregate gate
-
-`AggregateGateReport.all_pass` is true when every *present* package passes; packages
-missing from disk are counted but do not fail the verdict. That is the right default
-(gate what is here), but a half-checked-out fleet exits `0`. Add an opt-in
-`--require-complete` that folds `missing_count == 0` into the exit code.
-
-*Done looks like:* default behaviour byte-identical to today; with the flag, a root
-missing any roster slug exits `1` and names which slugs. *Constraint:* do not change
-`all_pass` itself — it is a published manifest field
-(`AGENTS.md`, "Verdicts are frozen").
-
-*Demonstrate with:*
-`uv run python scripts/ops_gate.py gate --only dr_no --require-complete; echo $?`
-against a root missing a slug (expect `1`), and `uv run pytest tests/test_gates.py -k require_complete -v`.
-
-#### E3. Write the gate manifest from the CLI (`ops gate --out PATH`)
-
-`gates.write_manifest()` exists and is tested, but `_cmd_gate` in
-`src/bond_ops/cli.py` only prints to stdout (no `--out` anywhere in the parser), so
-CI-style use needs a shell redirect.
-
-*Done looks like:* `--out` writes the same bytes `--json` prints plus a trailing
-newline; the parent directory is created; a test round-trips through
-`parse_manifest`.
-
-*Demonstrate with:*
-
-```bash
-uv run python scripts/ops_gate.py gate --only bond-ops --out output/reports/gate.json
-uv run python scripts/ops_gate.py gate --only bond-ops --json | diff - <(head -c -1 output/reports/gate.json)
-```
-
 ---
 
 ## Known limitations (not bugs)
@@ -162,6 +129,14 @@ Recorded so a later pass does not mistake them for gaps and "fix" them.
 ---
 
 ## Verification
+
+The [gate CLI tests](tests/test_cli.py) cover the completed options.
+
+- E2, `--require-complete` — `test_gate_require_complete_fails_and_names_missing_packages`
+  and `test_gate_default_still_passes_when_selected_roster_has_missing` check strict
+  and default behavior.
+- E3, `--out PATH` — `test_gate_out_writes_same_bytes_as_json` and
+  `test_gate_out_and_json_emit_the_same_manifest` check file and stdout output.
 
 The gates for this package, and what each should print:
 
@@ -236,8 +211,6 @@ Live counts for the current tree are in `docs/_generated/COUNTS.md`.
 ### Left for a future round
 
 - `C4` — 63 stray herdr workspaces on the live daemon (needs a human decision).
-- `E2` — opt-in `--require-complete` for `ops gate`.
-- `E3` — `ops gate --out PATH` manifest writer.
 - `V2` — end-to-end manuscript PDF render (pandoc pipeline) with no `??`/`{{`.
 
 ## Workflowz review — 2026-11-10

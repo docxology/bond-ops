@@ -243,8 +243,7 @@ def gate_one(
 
         ruff_ok = ruff.passed if ruff is not None else None
         mypy_ok = mypy.passed if mypy is not None else None
-        # Under the canonical gate, failing ruff/mypy is informational for the
-        # overall pass (coverage is the enforced floor); still record it.
+        # Pytest and every enabled check must pass. A skipped check is None.
         passed = pytest_cr.passed and (ruff_ok is None or ruff_ok) and (mypy_ok is None or mypy_ok)
         return PackageGateResult(
             slug=slug,

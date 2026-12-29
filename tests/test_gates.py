@@ -107,26 +107,33 @@ def test_gate_one_default_uv_commands(tmp_path, fake_uv):
 
 def test_gate_one_ruff_fail_real(tmp_path):
     pkg = make_package(tmp_path, "p")
-    (pkg / "src" / "p" / "dirty.py").write_text("import os\n\nx = 1\n", encoding="utf-8")
+    # Keep the offending line covered so only the lint check fails.
+    core = pkg / "src" / "p" / "core.py"
+    core.write_text("import os\n\n" + core.read_text(encoding="utf-8"), encoding="utf-8")
     res = g.gate_one(
         pkg,
         pytest_cmd=PYTEST,
         ruff_cmd=(sys.executable, "-m", "ruff", "check", "src/"),
         run_mypy=False,
     )
+    assert res.pytest_passed is True
     assert res.ruff_passed is False
+    assert res.mypy_passed is None
     assert res.passed is False
 
 
 def test_gate_one_mypy_fail_real(tmp_path):
     pkg = make_package(tmp_path, "p")
-    (pkg / "src" / "p" / "bad.py").write_text("x: int = 'not an int'\n", encoding="utf-8")
+    with (pkg / "src" / "p" / "core.py").open("a", encoding="utf-8") as core:
+        core.write("\nx: int = 'not an int'\n")
     res = g.gate_one(
         pkg,
         pytest_cmd=PYTEST,
         mypy_cmd=(sys.executable, "-m", "mypy", "src/"),
         run_ruff=False,
     )
+    assert res.pytest_passed is True
+    assert res.ruff_passed is None
     assert res.mypy_passed is False
     assert res.passed is False
 
