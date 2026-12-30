@@ -22,8 +22,8 @@ Top-level package: `bond_ops` (`src/bond_ops/__init__.py`). It exports
 | --- | --- |
 | `ops` (console script → `bond_ops.cli:main`) | Installed CLI declared in `pyproject.toml` `[project.scripts]` |
 | [`scripts/ops_gate.py`](../../scripts/ops_gate.py) | Thin bootstrap for the `ops` CLI |
-| [`scripts/z_generate_manuscript_variables.py`](../../scripts/z_generate_manuscript_variables.py) | Write the `{{TOKEN}}` map to `output/variables/manuscript_variables.json` |
+| [`scripts/z_generate_manuscript_variables.py`](../../scripts/z_generate_manuscript_variables.py) | Read the package identity from [config.yaml](../manuscript/config.yaml) and the roster counts from [inventory.py](../../src/bond_ops/inventory.py). Write the sorted token map to `output/variables/manuscript_variables.json`. |
 | [`scripts/z_generate_figures.py`](../../scripts/z_generate_figures.py) | Render the four fleet/manuscript figures to `output/figures/` |
 | [`scripts/z_render_manuscript.py`](../../scripts/z_render_manuscript.py) | Hydrate tokens from `docs/manuscript/` and render the PDF under `output/pdf/` |
-| [`scripts/render_manuscript.py`](../../scripts/render_manuscript.py) | Validate/render the standard placeholder-free manuscript surface offline and verify its manifest |
+| [`scripts/render_manuscript.py`](../../scripts/render_manuscript.py) | Render only the standard sections listed in [config.yaml](../manuscript/config.yaml) under `files`. Use `--check` to verify the manifest. For the numbered design record, use `z_render_manuscript.py` above. |
 | [`scripts/check_versioning.py`](../../scripts/check_versioning.py) | Check version consistency across metadata files |
